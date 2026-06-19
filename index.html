@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monetra</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif;}
+body{background:#f4fbf5;}
+
+header{
+background:#8BCF9B;
+color:white;
+padding:15px;
+display:flex;
+align-items:center;
+gap:15px;
+}
+
+.menu{font-size:28px;cursor:pointer;}
+
+.sidebar{
+position:fixed;
+left:-250px;
+top:0;
+width:250px;
+height:100%;
+background:#b9e7c4;
+transition:.3s;
+padding-top:70px;
+z-index:1000;
+}
+
+.sidebar.active{left:0;}
+
+.sidebar a{
+display:block;
+padding:15px;
+text-decoration:none;
+color:#234;
+font-weight:bold;
+}
+
+.container{padding:20px;}
+
+.page{display:none;}
+.page.active{display:block;}
+
+.card{
+background:white;
+padding:15px;
+border-radius:12px;
+margin-bottom:15px;
+box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:15px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin:5px 0;
+border:1px solid #ccc;
+border-radius:8px;
+}
+
+button{
+padding:10px;
+border:none;
+border-radius:8px;
+background:#8BCF9B;
+color:white;
+cursor:pointer;
+}
+
+.delete{background:#e74c3c;}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+/* WELCOME */
+.welcome{
+background:linear-gradient(135deg,#8BCF9B,#b9e7c4);
+color:white;
+padding:20px;
+border-radius:12px;
+margin-bottom:15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="menu" onclick="toggleMenu()">☰</div>
+<h2>💰 MONETRA</h2>
+</header>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+<a href="#" onclick="showPage('dashboard')">Dashboard</a>
+<a href="#" onclick="showPage('transaksi')">Transaksi</a>
+<a href="#" onclick="showPage('stok')">Stok</a>
+<a href="#" onclick="showPage('laporan')">Laporan</a>
+</div>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page active">
+
+<div class="welcome">
+<h2>Selamat Datang di Monetra 👋</h2>
+<p>Sistem Keuangan Sederhana</p>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>Pemasukan (Penjualan)</h3>
+<h2 id="totalMasuk">Rp0</h2>
+</div>
+
+<div class="card">
+<h3>Pengeluaran (Pembelian)</h3>
+<h2 id="totalKeluar">Rp0</h2>
+</div>
+
+<div class="card">
+<h3>Saldo</h3>
+<h2 id="saldo">Rp0</h2>
+</div>
+
+<div class="card">
+<h3>Total Stok</h3>
+<h2 id="totalStok">0</h2>
+</div>
+
+</div>
+</div>
+
+<!-- TRANSAKSI -->
+<div id="transaksi" class="page">
+
+<div class="card">
+<h3>Transaksi POS</h3>
+
+<select id="jenis">
+<option value="penjualan">Penjualan (Pemasukan)</option>
+<option value="pembelian">Pembelian (Pengeluaran)</option>
+</select>
+
+<input type="text" id="barang" placeholder="Nama Barang">
+<input type="number" id="jumlah" placeholder="Jumlah">
+<input type="number" id="harga" placeholder="Harga">
+
+<button onclick="tambahTransaksi()">Simpan</button>
+
+<table>
+<thead>
+<tr>
+<th>Jenis</th>
+<th>Barang</th>
+<th>Qty</th>
+<th>Total</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="transaksiTable"></tbody>
+</table>
+</div>
+
+</div>
+
+<!-- STOK -->
+<div id="stok" class="page">
+
+<div class="card">
+<h3>Stok Barang</h3>
+
+<input type="text" id="stokNama" placeholder="Nama Barang">
+<input type="number" id="stokJumlah" placeholder="Jumlah">
+
+<button onclick="tambahStok()">Tambah / Update</button>
+
+<table>
+<thead>
+<tr>
+<th>Barang</th>
+<th>Jumlah</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="stokTable"></tbody>
+</table>
+</div>
+
+</div>
+
+<!-- LAPORAN -->
+<div id="laporan" class="page">
+
+<div class="card">
+
+<h3>Filter Laporan</h3>
+
+<select id="mode" onchange="updateGrafik()">
+<option value="bulan">Per Bulan</option>
+<option value="rekap">Rekap Semua Bulan</option>
+</select>
+
+<select id="bulan" onchange="updateGrafik()">
+<option value="0">Januari</option>
+<option value="1">Februari</option>
+<option value="2">Maret</option>
+<option value="3">April</option>
+<option value="4">Mei</option>
+<option value="5">Juni</option>
+<option value="6">Juli</option>
+<option value="7">Agustus</option>
+<option value="8">September</option>
+<option value="9">Oktober</option>
+<option value="10">November</option>
+<option value="11">Desember</option>
+</select>
+
+<select id="tahun" onchange="updateGrafik()"></select>
+
+</div>
+
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<p>Pemasukan: <b id="masuk">Rp0</b></p>
+<p>Pengeluaran: <b id="keluar">Rp0</b></p>
+<p>Saldo: <b id="saldo">Rp0</b></p>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let transaksi = JSON.parse(localStorage.getItem("transaksi")) || [];
+let stok = JSON.parse(localStorage.getItem("stok")) || [];
+let chart;
+
+const namaBulan = [
+"Januari","Februari","Maret","April","Mei","Juni",
+"Juli","Agustus","September","Oktober","November","Desember"
+];
+
+/* ===== FORMAT RUPIAH ===== */
+function rupiah(n){
+return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR"}).format(n);
+}
+
+/* ===== SIDEBAR ===== */
+function toggleMenu(){
+document.getElementById("sidebar").classList.toggle("active");
+}
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.getElementById("sidebar").classList.remove("active");
+}
+
+/* ===== TAHUN KALENDER ===== */
+function loadTahun(){
+let tahun=document.getElementById("tahun");
+let now=new Date().getFullYear();
+
+for(let i=2000;i<=2100;i++){
+let opt=document.createElement("option");
+opt.value=i;
+opt.innerText=i;
+tahun.appendChild(opt);
+}
+
+tahun.value=now;
+document.getElementById("bulan").value=new Date().getMonth();
+}
+
+/* ===== STOK ===== */
+function tambahStok(){
+let nama=document.getElementById("stokNama").value;
+let jumlah=parseInt(document.getElementById("stokJumlah").value);
+if(!nama||!jumlah)return;
+
+let item=stok.find(x=>x.nama===nama);
+if(item) item.jumlah+=jumlah;
+else stok.push({nama,jumlah});
+
+save();
+render();
+}
+
+/* ===== TRANSAKSI ===== */
+function tambahTransaksi(){
+
+let jenis=document.getElementById("jenis").value;
+let barang=document.getElementById("barang").value;
+let jumlah=parseInt(document.getElementById("jumlah").value);
+let harga=parseInt(document.getElementById("harga").value);
+
+if(!barang||!jumlah||!harga) return;
+
+let item=stok.find(x=>x.nama===barang);
+
+if(jenis==="penjualan"){
+if(!item||item.jumlah<jumlah) return alert("Stok kurang");
+item.jumlah-=jumlah;
+}
+
+if(jenis==="pembelian"){
+if(item) item.jumlah+=jumlah;
+else stok.push({nama:barang,jumlah});
+}
+
+transaksi.push({
+jenis,barang,jumlah,harga,
+total:jumlah*harga,
+tanggal:new Date()
+});
+
+save();
+render();
+}
+
+/* ===== SAVE ===== */
+function save(){
+localStorage.setItem("transaksi",JSON.stringify(transaksi));
+localStorage.setItem("stok",JSON.stringify(stok));
+}
+
+/* ===== RENDER ===== */
+function render(){
+
+let t="";
+transaksi.forEach((x,i)=>{
+t+=`
+<tr>
+<td>${x.jenis}</td>
+<td>${x.barang}</td>
+<td>${x.jumlah}</td>
+<td>${rupiah(x.total)}</td>
+<td><button class="delete" onclick="hapus(${i})">Hapus</button></td>
+</tr>`;
+});
+document.getElementById("transaksiTable").innerHTML=t;
+
+let s="";
+stok.forEach((x,i)=>{
+s+=`
+<tr>
+<td>${x.nama}</td>
+<td>${x.jumlah}</td>
+<td><button class="delete" onclick="hapusStok(${i})">Hapus</button></td>
+</tr>`;
+});
+document.getElementById("stokTable").innerHTML=s;
+
+updateDashboard();
+updateGrafik();
+}
+
+/* ===== DASHBOARD ===== */
+function updateDashboard(){
+
+let masuk=0,keluar=0;
+
+transaksi.forEach(t=>{
+if(t.jenis==="penjualan") masuk+=t.total;
+else keluar+=t.total;
+});
+
+document.getElementById("totalMasuk").innerText=rupiah(masuk);
+document.getElementById("totalKeluar").innerText=rupiah(keluar);
+document.getElementById("saldo").innerText=rupiah(masuk-keluar);
+document.getElementById("totalStok").innerText=stok.reduce((a,b)=>a+b.jumlah,0);
+}
+
+/* ===== LAPORAN ===== */
+function updateGrafik(){
+
+let mode=document.getElementById("mode").value;
+let bulan=parseInt(document.getElementById("bulan").value);
+let tahun=parseInt(document.getElementById("tahun").value);
+
+let dataMasuk=Array(12).fill(0);
+let dataKeluar=Array(12).fill(0);
+
+transaksi.forEach(t=>{
+let d=new Date(t.tanggal);
+
+if(d.getFullYear()==tahun){
+
+if(t.jenis==="penjualan")
+dataMasuk[d.getMonth()]+=t.total;
+else
+dataKeluar[d.getMonth()]+=t.total;
+
+}
+});
+
+let totalMasuk=0;
+let totalKeluar=0;
+
+if(mode==="rekap"){
+totalMasuk=dataMasuk.reduce((a,b)=>a+b,0);
+totalKeluar=dataKeluar.reduce((a,b)=>a+b,0);
+}else{
+totalMasuk=dataMasuk[bulan];
+totalKeluar=dataKeluar[bulan];
+}
+
+document.getElementById("masuk").innerText=rupiah(totalMasuk);
+document.getElementById("keluar").innerText=rupiah(totalKeluar);
+document.getElementById("saldo").innerText=rupiah(totalMasuk-totalKeluar);
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels: mode==="rekap"
+? namaBulan
+: [namaBulan[bulan]],
+
+datasets:[
+{label:"Pemasukan",data: mode==="rekap"?dataMasuk:[dataMasuk[bulan]]},
+{label:"Pengeluaran",data: mode==="rekap"?dataKeluar:[dataKeluar[bulan]]}
+]
+}
+});
+}
+
+/* DELETE */
+function hapus(i){
+transaksi.splice(i,1);
+save();
+render();
+}
+
+function hapusStok(i){
+stok.splice(i,1);
+save();
+render();
+}
+
+/* INIT */
+loadTahun();
+render();
+
+</script>
+
+</body>
+</html>
